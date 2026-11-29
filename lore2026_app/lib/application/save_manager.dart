@@ -69,8 +69,7 @@ class HDSaveManager {
         'lightAreas': session.lightAreas.toJson(),
         if (session.timer != null) 'timer': session.timer!.toJson(),
       };
-      await prefs.setString('$_savePrefix$index', jsonEncode(data));
-      return true;
+      return await prefs.setString('$_savePrefix$index', jsonEncode(data));
     } catch (e) {
       debugPrint("Failed to save game: $e");
       return false;

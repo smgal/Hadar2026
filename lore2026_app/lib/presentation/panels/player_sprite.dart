@@ -223,8 +223,11 @@ class HDPlayerSprite extends SimplePlayer with BlockMovementCollision {
   }
 
   Future<void> _checkInput() async {
-    final mode = HDGameMain().currentInputMode;
-    if ((mode != HDInputMode.map || HDGameMain().isScriptRunning) &&
+    final game = HDGameMain();
+    final map = game.map;
+    if ((map == null ||
+            game.currentInputMode != HDInputMode.map ||
+            game.isScriptRunning) &&
         _scriptMoveCompleter == null) {
       HDVirtualInputState().clearTaps();
       return;
@@ -288,7 +291,6 @@ class HDPlayerSprite extends SimplePlayer with BlockMovementCollision {
 
     // 3. Check Map Collision
     bool isPassable = true;
-    final map = HDGameMain().map;
     int? tileIdAtNext;
     if (map != null) {
       if (nextX < 0 || nextX >= map.width || nextY < 0 || nextY >= map.height) {

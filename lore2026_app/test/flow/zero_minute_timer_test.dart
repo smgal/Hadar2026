@@ -216,15 +216,26 @@ void main() {
     final session = HDGameSession();
     session.gameOption.variables['ALLEGIANCE'] = 1;
 
+    final shownStates = <(String?, bool)>[];
+    void observe() => shownStates.add((session.mapInfo?.name, session.party.hidden));
+    session.addListener(observe);
+    session.party.addListener(observe);
+    addTearDown(() {
+      session.removeListener(observe);
+      session.party.removeListener(observe);
+    });
+
     // 로어성의 결말 A 가 넘겨주는 자리 — 하데스 테라 (31,21)
     engine.pendingNavigation = (path: 'E3_UnderGrd', hasExplicit: true, nx: 30, ny: 20);
     session.clearCurrentMap();
     await engine.executePendingNavigation();
-    expect(session.party.hidden, isTrue);
-    expect(engine.pendingNavigation?.path, 'E3_Dome');
 
-    // 빛의 지붕 — 화면이 내려가고 예약 11(0분)이 두 악마의 대화와 엔딩 A 를 낸다
-    await engine.executePendingNavigation();
+    // 두 맵이 같은 전환에서 이어져도 도중에는 일행 그림이 감춰져 있다.
+    expect(
+      shownStates,
+      containsAllInOrder([('E3_UnderGrd', true), ('E3_Dome', true)]),
+    );
+    // 빛의 지붕의 예약 11(0분)이 두 악마의 대화와 엔딩 A 를 낸다.
     expect(
       ui.plainLines.any((l) => l.startsWith('메피스토펠레스 : 아스모데우스여')),
       isTrue,

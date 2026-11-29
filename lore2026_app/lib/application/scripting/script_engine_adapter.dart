@@ -71,6 +71,7 @@ class HDScriptEngine {
   /// [executePendingNavigation]; the shell notices `map == null` with a
   /// pending transition and calls it.
   ({String path, bool hasExplicit, int nx, int ny})? pendingNavigation;
+  Future<void>? _navigation;
 
   /// `LoadScript` 가 불린 횟수. 맵 이동은 셸이 바로 처리해서 [pendingNavigation]
   /// 이 금방 비므로, 「이동을 요청했는가」는 이 수가 늘었는지로 본다.
@@ -240,13 +241,25 @@ class HDScriptEngine {
   // ------------------------------------------------------------------ 맵 이동
 
   /// Executes the pending map transition stored by `LoadScript`:
-  /// load → place the party → `FLAG_MAP` → facing.
+  /// load → place and face the party → `FLAG_MAP` → arrival → timers.
   ///
   /// **The party is placed before `FLAG_MAP` runs**, unlike hadar2026_app.
   /// A Lore map script re-applies flag-driven changes on entry and some of
   /// them look at where the party arrived (베스퍼성 · 신전 · 오두막 start on
   /// the side the party came from).
-  Future<void> executePendingNavigation() async {
+  Future<void> executePendingNavigation() {
+    final inProgress = _navigation;
+    if (inProgress != null) return inProgress;
+    if (pendingNavigation == null) return Future.value();
+
+    return _navigation = HDTileEventDispatcher().runExclusive(() async {
+      while (pendingNavigation != null) {
+        await _enterPendingMap();
+      }
+    }).whenComplete(() => _navigation = null);
+  }
+
+  Future<void> _enterPendingMap() async {
     final nav = pendingNavigation;
     if (nav == null) return;
     pendingNavigation = null;
@@ -271,8 +284,9 @@ class HDScriptEngine {
     if (session.currentMapCm2Path != null) {
       setScriptMode(HDScriptMode.map);
       setTargetPos(-1, -1);
-      await HDTileEventDispatcher().runExclusive(run);
+      await run();
     }
+    if (pendingNavigation != null || session.map == null) return;
     session.mapVersion++;
     HDHosts().ui.refresh();
     // 앞 맵이 `Screen::FadeOut` 으로 화면을 덮은 채 넘어왔으면 걷는다.

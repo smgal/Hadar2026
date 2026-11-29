@@ -73,7 +73,8 @@ class HDMenuFlows {
   // ───────────────────────────────────────────────────── 주 메뉴
 
   Future<void> showMainMenu() async {
-    if (_session.map == null) return;
+    // An in-flight step must dispatch its landing tile before a menu can run.
+    if (_session.map == null || _session.party.isMoving) return;
     if (HDTileEventDispatcher().isScriptRunning) return;
     final choices = [
       "당신의 명령을 고르시오 ===>",
@@ -91,6 +92,8 @@ class HDMenuFlows {
     ];
 
     _game.beginNarrative();
+    final engine = HDScriptEngine();
+    final navigationBefore = engine.navigationRequests;
     var navigated = false;
     try {
       // 메뉴가 도는 동안은 걷기와 타일 사건을 받지 않는다.
@@ -124,7 +127,7 @@ class HDMenuFlows {
         // 규칙이 바뀌어도 여기서 잡힌다).
         await HDFieldRules().checkGameOver();
       });
-      navigated = HDScriptEngine().pendingNavigation != null;
+      navigated = engine.navigationRequests != navigationBefore;
     } on GameReloadException {
       // 불러왔거나 제목 화면으로 돌아갔다 — 메뉴를 접는다.
       navigated = true;

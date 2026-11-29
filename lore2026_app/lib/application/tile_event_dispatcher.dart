@@ -35,25 +35,21 @@ class HDTileEventDispatcher {
   factory HDTileEventDispatcher() => _instance;
   HDTileEventDispatcher._internal();
 
-  bool _isScriptRunning = false;
+  int _activeActions = 0;
 
   /// 스크립트나 걸음 뒤처리가 도는 중인가. 도는 동안은 걷기 입력을 받지
   /// 않는다 — 전투나 대화 중에 한 칸 더 걸어 버리는 것을 막는다.
-  bool get isScriptRunning => _isScriptRunning;
+  bool get isScriptRunning => _activeActions > 0;
 
   /// [body] 를 「도는 중」으로 표시한 채 돌린다. 타일이 부르지 않은 실행
-  /// (맵에 들어온 직후의 `FLAG_MAP`, 예언, 예약한 사건, 메뉴에서 쓴 물건)이
-  /// 쓴다. 이미 도는 중이면 그 안에서 불린 것이므로 그대로 이어 돌린다.
+  /// (맵 전환, 예언, 예약한 사건, 메뉴에서 쓴 물건)이 쓴다. 지도 입력은
+  /// 호출이 겹쳐도 마지막 작업이 끝날 때까지 막아 둔다.
   Future<void> runExclusive(Future<void> Function() body) async {
-    if (_isScriptRunning) {
-      await body();
-      return;
-    }
-    _isScriptRunning = true;
+    _activeActions++;
     try {
       await body();
     } finally {
-      _isScriptRunning = false;
+      _activeActions--;
     }
   }
 
@@ -65,10 +61,13 @@ class HDTileEventDispatcher {
     required int y,
     bool isInteraction = false,
   }) async {
-    if (map == null) return;
-    if (_isScriptRunning) return;
-    _isScriptRunning = true;
+    if (map == null || isScriptRunning || (isInteraction && party.isMoving)) {
+      return;
+    }
+    _activeActions++;
 
+    final engine = HDScriptEngine();
+    final navigationBefore = engine.navigationRequests;
     bool narrativeOpened = false;
     bool reloaded = false;
     try {
@@ -110,22 +109,26 @@ class HDTileEventDispatcher {
       // 불러오기 · 제목으로 돌아가기 — 하던 일을 여기서 접는다.
       reloaded = true;
     } finally {
-      if (narrativeOpened) {
-        // If the script triggered a map transition, skip the any-key wait:
-        // the player should arrive without pressing a key first.
-        await host.endNarrative(
-          autoFlush:
-              HDScriptEngine().pendingNavigation == null &&
-              HDGameSession().map != null,
-        );
+      try {
+        if (narrativeOpened) {
+          // The shell may already have consumed the requested transition.
+          await host.endNarrative(
+            autoFlush:
+                engine.navigationRequests == navigationBefore &&
+                HDGameSession().map != null,
+          );
+        }
+      } finally {
+        _activeActions--;
       }
-      _isScriptRunning = false;
     }
 
     // 사건 스크립트가 `Timer::Set(번호, 0)` 을 걸고 끝났으면 다음 걸음을
     // 기다리지 않고 지금 울린다. 대사 창을 닫은 뒤에 부른다 — 예약 사건은
     // 자기 대사 창을 따로 연다.
-    if (narrativeOpened && !reloaded) {
+    if (narrativeOpened &&
+        !reloaded &&
+        engine.navigationRequests == navigationBefore) {
       try {
         await HDFieldRules().fireDueTimerNow();
       } on GameReloadException {

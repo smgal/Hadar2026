@@ -109,6 +109,7 @@ class HDFieldRules {
       final due = _session.takeDueTimer();
       if (due == null) return;
       final engine = HDScriptEngine()..firedTimerId = due.id;
+      final navigationBefore = engine.navigationRequests;
       final host = HDHosts().ui;
       host.beginNarrative();
       try {
@@ -117,11 +118,16 @@ class HDFieldRules {
         );
       } finally {
         await host.endNarrative(
-          autoFlush: engine.pendingNavigation == null && _session.map != null,
+          autoFlush:
+              engine.navigationRequests == navigationBefore &&
+              _session.map != null,
         );
       }
       _changed();
-      if (engine.pendingNavigation != null || _session.map == null) return;
+      if (engine.navigationRequests != navigationBefore ||
+          _session.map == null) {
+        return;
+      }
     }
   }
 
