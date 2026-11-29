@@ -1,9 +1,18 @@
 ### 2026년에 시작하는 "또 다른 지식의 성전" 복각 프로젝트
 
+## 개발 상태
+
+**원작 3부작 복각의 후속 개발은 Lore2026에서 진행합니다.** Lore2026에는 1~3부의 지도와 대본, 개발자용 장면 재현 기능이 있습니다. 새 콘텐츠와 게임 수정은 그곳에서 진행하며, 다음 작업은 1부 대표 구간을 실제로 플레이해 진행이 막히는 지점과 전투를 검증하는 것입니다. [Lore2026 저장소](https://github.com/smgal/Lore2026) · [웹 게임](https://smgal.github.io/Lore2026/) · [후속 작업 안내](https://github.com/smgal/Lore2026/blob/main/lore2026_app/HANDOFF.md)
+
+**Hadar2026의 기능 개발은 동결합니다.** 이 저장소에는 기존 웹 데모, 설계 문서, 전투 리플레이 콘솔, 월드 실험실, 맵 에디터, VS Code CM2 확장을 보존합니다. Lore2026에서 도구가 필요해지면 해당 앱의 규칙과 데이터에 맞춰 이식합니다.
+
+두 게임은 저장 형식이 다릅니다. Hadar2026에서 시작한 플레이는 기존 데모에서 이어갈 수 있습니다. [Hadar 웹 데모](https://smgal.github.io/Hadar2026/)
+
+---
+
 <img width="602" height="383" alt="image" src="https://github.com/user-attachments/assets/126ebcd9-76ee-4b64-88f7-0b16420d2168" />
 
-1993년 한국 RPG **「또 다른 지식의 성전」** 을 Flutter/Dart 로 다시 만든다.
-웹 데모는 [smgal.github.io/Hadar2026](https://smgal.github.io/Hadar2026/) 에서 바로 볼 수 있다.
+Hadar2026은 1993년 한국 RPG **「또 다른 지식의 성전」** 의 Flutter/Dart 복각 프로젝트입니다.
 
 ---
 
@@ -52,13 +61,14 @@ done
 | `packages/cm2_script/` | 원작 스크립트 언어(cm2) 해석기 |
 | `hd_battle_console/` · `hd_world_lab/` | 위 규칙들을 사람이 만져 보는 곳 |
 | `tools/mapEditor/` | 지도 편집기 (pnpm). `assets/maps/*.json` 을 그 자리에서 고친다 |
+| `tools/vscode-cm2/` | CM2 대본의 구문 검사, 자동 완성, 정의로 이동을 제공하는 VS Code 확장 |
 | `REF_hadar/` · `REF_UNITY_LoreEp1/` | 원작 C++ 과 Unity 이식본. **읽기 전용** |
 
 ## 문서
 
 | | 무엇 |
 |---|---|
-| [`issues/BOARD.md`](issues/BOARD.md) | 지금 무엇을 할 수 있는가 |
+| [`issues/BOARD.md`](issues/BOARD.md) | Hadar2026의 개발 진행 기록과 보류 항목 |
 | [`issues/DECISION-LOG.md`](issues/DECISION-LOG.md) | 왜 이 길로 왔는가 (판정 10건) |
 | [`blueprint/`](blueprint/00_README.md) | 설계 문서 38편. 왜 그렇게 만들었는지 |
 | [`blueprint/_meta/GROUND_TRUTH.md`](blueprint/_meta/GROUND_TRUTH.md) | 코드를 직접 열어 확인한 사실. 코드에 대한 주장은 여기와 맞아야 한다 |
